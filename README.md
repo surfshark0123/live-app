@@ -45,7 +45,9 @@ NEXT_PUBLIC_API_BASE_URL= pnpm --filter @onsite/web build
 SERVE_WEB=1 NODE_ENV=production PORT=8080 DATABASE_URL=file:./data/live.db pnpm start:prod
 ```
 
-瀏覽 http://localhost:8080 ；API 與網站同源。Dockerfile／`fly.toml` 已備好，部署到 Fly.io 或同等主機需要 Owner 的雲端帳號授權（見該檔註解）。
+瀏覽 http://localhost:8080 ；API 與網站同源。
+
+公開部署已在 Fly.io 上線（免費方案、單一機器 + 1GB volume，`fly deploy --ha=false`）：**https://live-hk.fly.dev/**。App 名稱 `live-hk`，org `personal`。Fly 目前沒有香港區域（`hkg`），因此 `primary_region` 用新加坡 `sin`（相對東京 `nrt`，從香港延遲通常較低）。若預設 Depot builder 逾時，可用 `fly deploy --ha=false --depot=false --remote-only`。不要開高可用（單一 volume 不能掛兩台機器），亦不要為本部署加信用卡或付費 Postgres。
 
 ## 路由
 

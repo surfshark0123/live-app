@@ -1,6 +1,8 @@
-# 尚未部署。需要 Owner 的 Fly.io（或其他可跑 Node + 持久磁碟的）帳號授權後再執行 fly launch / fly deploy。
+# Live Hong Kong web app on Fly.io (free plan, single machine + 1GB volume).
+# Fly does not currently list a Hong Kong region (hkg). Singapore (sin) is the
+# closest APAC option with typically lower latency from Hong Kong than Tokyo (nrt).
 app = "live-hk"
-primary_region = "hkg"
+primary_region = "sin"
 
 [build]
 
@@ -9,6 +11,8 @@ primary_region = "hkg"
   SERVE_WEB = "1"
   NODE_ENV = "production"
   DATABASE_URL = "file:/data/live.db"
+  PUBLIC_WEB_ORIGIN = "https://live-hk.fly.dev"
+  CORS_ORIGINS = "https://surfshark0123.github.io"
 
 [http_service]
   internal_port = 8080
