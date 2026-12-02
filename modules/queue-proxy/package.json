@@ -1,0 +1,6 @@
+{
+  "name": "@onsite/queue-proxy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Optional QueueProxy module — not on M1 core path"
+}

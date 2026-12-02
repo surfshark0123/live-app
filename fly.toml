@@ -1,0 +1,27 @@
+# 尚未部署。需要 Owner 的 Fly.io（或其他可跑 Node + 持久磁碟的）帳號授權後再執行 fly launch / fly deploy。
+app = "live-hk"
+primary_region = "hkg"
+
+[build]
+
+[env]
+  PORT = "8080"
+  SERVE_WEB = "1"
+  NODE_ENV = "production"
+  DATABASE_URL = "file:/data/live.db"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[mounts]]
+  source = "live_data"
+  destination = "/data"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

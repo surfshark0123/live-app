@@ -1,0 +1,31 @@
+{
+  "name": "@onsite/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:push": "mkdir -p data && drizzle-kit push",
+    "db:seed": "mkdir -p data && tsx src/seed.ts",
+    "db:setup": "pnpm db:push && pnpm db:seed"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.36.4",
+    "better-sqlite3": "^11.7.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "drizzle-kit": "^0.28.1",
+    "typescript": "^5.6.3",
+    "tsx": "^4.19.2"
+  }
+}
