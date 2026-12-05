@@ -160,10 +160,11 @@ export default function ConfirmPage() {
             <li
               key={a.id}
               style={{
-                padding: "12px 14px",
-                borderRadius: 12,
-                border: `1px solid ${colors.border}`,
+                padding: "14px 16px",
+                borderRadius: 16,
+                border: `1px solid ${colors.borderSoft}`,
                 background: colors.panel,
+                boxShadow: colors.shadowSoft,
               }}
             >
               <div

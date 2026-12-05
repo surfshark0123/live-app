@@ -4,9 +4,9 @@ import { colors } from "../lib/ui";
 type Size = "sm" | "md" | "lg";
 
 const SIZE: Record<Size, CSSProperties> = {
-  sm: { fontSize: 12, padding: "2px 8px" },
-  md: { fontSize: 14, padding: "4px 10px" },
-  lg: { fontSize: "1.75rem", padding: "10px 16px", fontWeight: 700 },
+  sm: { fontSize: 12, padding: "4px 10px" },
+  md: { fontSize: 14, padding: "6px 12px" },
+  lg: { fontSize: "1.75rem", padding: "12px 16px", fontWeight: 700 },
 };
 
 export function PointsChip({
@@ -35,11 +35,12 @@ export function PointsChip({
         display: "inline-flex",
         alignItems: "baseline",
         gap: 4,
-        borderRadius: size === "lg" ? 12 : 999,
+        borderRadius: size === "lg" ? 14 : 999,
         border: `1px solid ${colors.border}`,
-        background: colors.panelAlt,
+        background: colors.panel,
         color: tone,
         fontVariantNumeric: "tabular-nums",
+        boxShadow: colors.shadowSoft,
         ...SIZE[size],
       }}
     >

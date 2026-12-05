@@ -23,39 +23,39 @@ const LABELS: Record<string, string> = {
 
 const STYLES: Record<string, CSSProperties> = {
   open: {
-    background: "#1e3a5f",
-    color: colors.link,
-    border: `1px solid #2a5080`,
+    background: "rgba(255,255,255,0.92)",
+    color: colors.text,
+    border: `1px solid ${colors.border}`,
   },
   answered: {
-    background: "#1a3d2a",
+    background: colors.successBg,
     color: colors.success,
-    border: `1px solid #2a5a3a`,
+    border: `1px solid ${colors.successBorder}`,
   },
   expired: {
-    background: "#3a2a1a",
+    background: colors.amberBg,
     color: colors.amber,
-    border: `1px solid #5a4030`,
+    border: `1px solid ${colors.amberBorder}`,
   },
   refunded: {
-    background: "#1a3d2a",
+    background: colors.successBg,
     color: colors.success,
-    border: `1px solid #2a5a3a`,
+    border: `1px solid ${colors.successBorder}`,
   },
   pending_confirmation: {
-    background: "#2a2a1a",
-    color: "#f0d080",
-    border: `1px solid #4a4030`,
+    background: colors.amberBg,
+    color: colors.amber,
+    border: `1px solid ${colors.amberBorder}`,
   },
   confirmed: {
-    background: "#1a3d2a",
+    background: colors.successBg,
     color: colors.success,
-    border: `1px solid #2a5a3a`,
+    border: `1px solid ${colors.successBorder}`,
   },
   rejected: {
-    background: "#3a1a1a",
+    background: colors.dangerBg,
     color: colors.dangerSoft,
-    border: `1px solid #5a3030`,
+    border: `1px solid ${colors.dangerBorder}`,
   },
 };
 
@@ -80,9 +80,10 @@ export function StatusBadge({
         display: "inline-block",
         fontSize: 12,
         fontWeight: 600,
-        padding: "2px 8px",
+        padding: "4px 10px",
         borderRadius: 999,
         lineHeight: 1.4,
+        boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
         ...style,
       }}
     >

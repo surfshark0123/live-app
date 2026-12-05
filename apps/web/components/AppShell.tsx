@@ -1,45 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import {
-  DEMO_USERS,
-  apiFetch,
-  clearStoredUserId,
-  getStoredUserId,
-  setStoredUserId,
-  type MeDto,
-} from "../lib/api";
-import { colors, fieldStyle, primaryBtnStyle, secondaryBtnStyle } from "../lib/ui";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { apiFetch, getStoredUserId, type MeDto } from "../lib/api";
+import { colors } from "../lib/ui";
 import { PointsChip } from "./PointsChip";
 
-const NAV = [
-  { href: "/", label: "首頁" },
-  { href: "/ask", label: "發 Request" },
-  { href: "/questions", label: "公海" },
-  { href: "/confirm", label: "待確認" },
-  { href: "/ledger", label: "帳本" },
-  { href: "/points", label: "領點" },
-];
+const TABS = [
+  { href: "/", label: "探索", match: (p: string) => p === "/" },
+  { href: "/ask", label: "發問", match: (p: string) => p.startsWith("/ask") },
+  {
+    href: "/confirm",
+    label: "待確認",
+    match: (p: string) => p.startsWith("/confirm"),
+  },
+  {
+    href: "/ledger",
+    label: "帳本",
+    match: (p: string) => p.startsWith("/ledger"),
+  },
+  {
+    href: "/points",
+    label: "帳戶",
+    match: (p: string) => p.startsWith("/points"),
+  },
+] as const;
 
 export function AppShell({
   children,
   title,
+  hideTitle,
 }: {
   children: ReactNode;
   title?: string;
+  hideTitle?: boolean;
 }) {
+  const pathname = usePathname() || "/";
   const [userId, setUserId] = useState("");
   const [me, setMe] = useState<MeDto | null>(null);
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
-  const [showDemo, setShowDemo] = useState(false);
 
   useEffect(() => {
     setUserId(getStoredUserId());
     setHydrated(true);
+    const tick = window.setInterval(() => setUserId(getStoredUserId()), 1500);
+    return () => window.clearInterval(tick);
   }, []);
 
   useEffect(() => {
@@ -51,10 +57,7 @@ export function AppShell({
     (async () => {
       try {
         const data = await apiFetch<MeDto>("/v1/users/me", { userId });
-        if (!cancelled) {
-          setMe(data);
-          setError(null);
-        }
+        if (!cancelled) setMe(data);
       } catch {
         if (!cancelled) setMe(null);
       }
@@ -64,186 +67,217 @@ export function AppShell({
     };
   }, [userId]);
 
-  async function createIdentity(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const data = await apiFetch<{ user: MeDto }>("/v1/users", {
-        method: "POST",
-        body: { displayName: name.trim() },
-        userId: "",
-      });
-      setStoredUserId(data.user.id);
-      setUserId(data.user.id);
-      setMe(data.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function pickUser(id: string) {
-    setStoredUserId(id);
-    setUserId(id);
-  }
-
   return (
     <div
       style={{
-        maxWidth: 640,
+        maxWidth: 1080,
         margin: "0 auto",
-        padding: "1.25rem 1rem 3rem",
-        paddingBottom: "calc(3rem + env(safe-area-inset-bottom, 0px))",
+        minHeight: "100vh",
+        paddingBottom: "calc(72px + env(safe-area-inset-bottom, 0px))",
+        background: colors.bg,
       }}
     >
-      <header style={{ marginBottom: "1.25rem" }}>
+      <header
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 40,
+          background: "rgba(255,255,255,0.92)",
+          backdropFilter: "blur(12px)",
+          borderBottom: `1px solid ${colors.borderSoft}`,
+          padding:
+            "calc(10px + env(safe-area-inset-top, 0px)) 16px 10px",
+        }}
+      >
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            gap: 8,
-            marginBottom: 4,
+            gap: 12,
+            maxWidth: 1080,
+            margin: "0 auto",
           }}
         >
-          <p
+          <Link
+            href="/"
             style={{
-              fontSize: 11,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              color: colors.textDim,
-              margin: 0,
+              textDecoration: "none",
+              color: colors.text,
+              display: "flex",
+              flexDirection: "column",
+              gap: 0,
+              minHeight: 44,
+              justifyContent: "center",
             }}
           >
-            Live · 香港
-          </p>
-          {me && (
-            <PointsChip points={me.pointsBalance} label="餘額" size="sm" />
-          )}
-        </div>
-        <h1 style={{ fontSize: "1.35rem", margin: "0 0 0.75rem", fontWeight: 700 }}>
-          {title ?? "Live"}
-        </h1>
-        <nav
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 8,
-            marginBottom: 12,
-          }}
-        >
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
+            <span
               style={{
-                fontSize: 13,
-                color: colors.link,
-                textDecoration: "none",
-                padding: "8px 12px",
-                minHeight: 44,
-                display: "inline-flex",
-                alignItems: "center",
-                borderRadius: 999,
-                border: `1px solid ${colors.border}`,
-                background: colors.panel,
+                fontSize: 22,
+                fontWeight: 800,
+                letterSpacing: "-0.03em",
+                lineHeight: 1.1,
               }}
             >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        {hydrated && !userId && (
-          <section
+              Live
+            </span>
+            <span style={{ fontSize: 11, color: colors.textMuted, fontWeight: 500 }}>
+              香港 · Request & Response
+            </span>
+          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {me ? (
+              <Link href="/points" style={{ textDecoration: "none" }}>
+                <PointsChip points={me.pointsBalance} label="餘額" size="sm" />
+              </Link>
+            ) : hydrated ? (
+              <Link
+                href="/points"
+                style={{
+                  ...chipLink,
+                  border: `1px solid ${colors.border}`,
+                }}
+              >
+                建立身分
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      <main style={{ padding: "16px 16px 24px", maxWidth: 1080, margin: "0 auto" }}>
+        {!hideTitle && title && title !== "Live" && (
+          <h1
             style={{
-              padding: "12px 14px",
-              borderRadius: 12,
-              border: `1px solid ${colors.border}`,
-              background: colors.panel,
-              marginBottom: 8,
+              fontSize: "1.35rem",
+              margin: "0 0 14px",
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
             }}
           >
-            <p style={{ margin: "0 0 8px", fontSize: 14, color: colors.textMuted }}>
-              先建立身分，即可發出 Request 或在現場 Response。無需密碼；本輪身分存在這部裝置的瀏覽器。
-            </p>
-            <form onSubmit={createIdentity} style={{ display: "grid", gap: 8 }}>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="顯示名稱"
-                maxLength={24}
-                required
-                style={fieldStyle}
-              />
-              <button type="submit" disabled={busy} style={primaryBtnStyle}>
-                {busy ? "建立中…" : "開始使用"}
-              </button>
-            </form>
-            {error && (
-              <p style={{ color: colors.dangerSoft, fontSize: 13, margin: "8px 0 0" }}>
-                {error}
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowDemo((v) => !v)}
-              style={{ ...secondaryBtnStyle, marginTop: 10 }}
-            >
-              {showDemo ? "收起演示身分" : "使用演示身分（走完確認流程）"}
-            </button>
-            {showDemo && (
-              <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-                {DEMO_USERS.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => pickUser(u.id)}
-                    style={secondaryBtnStyle}
-                  >
-                    {u.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
+            {title}
+          </h1>
         )}
-        {hydrated && userId && (
-          <div style={{ fontSize: 13, color: colors.textMuted }}>
-            <div>
-              目前身分：
-              <strong style={{ color: colors.text }}>
-                {me?.displayName ?? "載入中…"}
-              </strong>
-              {me?.trustScore != null && (
-                <span style={{ marginLeft: 8, color: colors.textDim }}>
-                  評分 {me.trustScore}
-                </span>
-              )}
-              {me?.canAnswer === false && (
-                <span style={{ marginLeft: 8, color: colors.dangerSoft }}>
-                  作答受限
-                </span>
-              )}
-            </div>
-            <div style={{ marginTop: 6, display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                onClick={() => {
-                  clearStoredUserId();
-                  setUserId("");
-                  setMe(null);
+        {children}
+      </main>
+
+      {/* Explore shortcut for 公海 when not on home/questions */}
+      <nav
+        aria-label="主要導覽"
+        style={{
+          position: "fixed",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 50,
+          background: colors.panel,
+          borderTop: `1px solid ${colors.borderSoft}`,
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+          boxShadow: "0 -4px 16px rgba(0,0,0,0.06)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1080,
+            margin: "0 auto",
+            display: "grid",
+            gridTemplateColumns: "repeat(5, 1fr)",
+            gap: 0,
+          }}
+        >
+          {TABS.map((tab) => {
+            const active =
+              tab.match(pathname) ||
+              (tab.href === "/" && pathname.startsWith("/questions"));
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 2,
+                  minHeight: 56,
+                  padding: "8px 4px",
+                  textDecoration: "none",
+                  color: active ? colors.action : colors.textMuted,
+                  fontSize: 11,
+                  fontWeight: active ? 700 : 500,
                 }}
-                style={secondaryBtnStyle}
               >
-                切換身分
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
-      {children}
+                <TabIcon name={tab.label} active={!!active} />
+                <span>{tab.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
+}
+
+const chipLink = {
+  display: "inline-flex",
+  alignItems: "center",
+  minHeight: 36,
+  padding: "6px 12px",
+  borderRadius: 999,
+  fontSize: 13,
+  fontWeight: 600,
+  color: colors.text,
+  background: colors.panel,
+  textDecoration: "none",
+} as const;
+
+function TabIcon({ name, active }: { name: string; active: boolean }) {
+  const stroke = active ? colors.action : colors.textMuted;
+  const common = {
+    width: 22,
+    height: 22,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke,
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  switch (name) {
+    case "探索":
+      return (
+        <svg {...common}>
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+      );
+    case "發問":
+      return (
+        <svg {...common}>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      );
+    case "待確認":
+      return (
+        <svg {...common}>
+          <path d="M9 12l2 2 4-4" />
+          <circle cx="12" cy="12" r="9" />
+        </svg>
+      );
+    case "帳本":
+      return (
+        <svg {...common}>
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="M8 9h8M8 13h5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 19c1.5-3.5 4-5 7-5s5.5 1.5 7 5" />
+        </svg>
+      );
+  }
 }

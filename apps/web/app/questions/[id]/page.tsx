@@ -23,6 +23,8 @@ import {
   primaryBtnStyle,
   panelStyle,
   tabularNums,
+  displayTopic,
+  displayVenue,
 } from "../../../lib/ui";
 
 type Question = {
@@ -183,15 +185,11 @@ export default function QuestionDetailPage({
           {(question.topic || question.venue) && (
             <div style={{ marginTop: 10 }}>
               <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.45 }}>
-                {question.topic && question.topic !== "crowd_level"
-                  ? question.topic
-                  : "現場情況"}
+                {displayTopic(question.topic)}
               </div>
               {question.venue && (
                 <div style={{ marginTop: 4, fontSize: 13, color: colors.textMuted }}>
-                  {question.venue === "hk_disneyland"
-                    ? "香港迪士尼樂園（演示）"
-                    : question.venue}
+                  {displayVenue(question.venue)}
                 </div>
               )}
             </div>
@@ -284,10 +282,11 @@ export default function QuestionDetailPage({
           <li
             key={a.id}
             style={{
-              padding: "12px 14px",
-              borderRadius: 12,
-              border: `1px solid ${colors.border}`,
-              background: colors.panelAlt,
+              padding: "14px 16px",
+              borderRadius: 16,
+              border: `1px solid ${colors.borderSoft}`,
+              background: colors.panel,
+              boxShadow: colors.shadowSoft,
             }}
           >
             <div

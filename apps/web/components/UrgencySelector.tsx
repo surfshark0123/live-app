@@ -48,10 +48,8 @@ export function UrgencySelector({
               style={{
                 ...cardBtn,
                 borderColor: selected ? colors.action : colors.border,
-                background: selected ? "#1e3a5f" : colors.panelAlt,
-                boxShadow: selected
-                  ? `0 0 0 1px ${colors.action}`
-                  : undefined,
+                background: selected ? "#fff5f7" : colors.panel,
+                boxShadow: selected ? `0 0 0 1px ${colors.action}` : colors.shadowSoft,
               }}
             >
               <div
@@ -67,7 +65,7 @@ export function UrgencySelector({
                 style={{
                   marginTop: 4,
                   fontSize: 13,
-                  color: selected ? colors.link : colors.textMuted,
+                  color: selected ? colors.action : colors.textMuted,
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
@@ -84,7 +82,7 @@ export function UrgencySelector({
 const cardBtn: CSSProperties = {
   textAlign: "left",
   padding: "12px 14px",
-  borderRadius: 12,
+  borderRadius: 14,
   border: `1px solid ${colors.border}`,
   cursor: "pointer",
   minHeight: 64,

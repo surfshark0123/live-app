@@ -11,8 +11,8 @@ export function PrivacyBlurCallout({
         style={{
           display: "inline-block",
           fontSize: 12,
-          color: colors.link,
-          background: "#1e2a3a",
+          color: colors.text,
+          background: colors.panelAlt,
           border: `1px solid ${colors.border}`,
           borderRadius: 999,
           padding: "2px 8px",
@@ -26,16 +26,16 @@ export function PrivacyBlurCallout({
     <div
       role="note"
       style={{
-        padding: "10px 12px",
-        borderRadius: 10,
-        border: `1px solid ${colors.border}`,
-        background: "#15202e",
+        padding: "12px 14px",
+        borderRadius: 12,
+        border: `1px solid ${colors.borderSoft}`,
+        background: colors.panelAlt,
         color: colors.textMuted,
         fontSize: 13,
         lineHeight: 1.55,
       }}
     >
-      <strong style={{ color: colors.link, fontWeight: 600 }}>隱私提示：</strong>
+      <strong style={{ color: colors.text, fontWeight: 600 }}>隱私提示：</strong>
       請確保路人臉已模糊（保護他人隱私）。
     </div>
   );

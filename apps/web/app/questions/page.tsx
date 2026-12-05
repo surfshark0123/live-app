@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { AppShell } from "../../components/AppShell";
 import { EmptyState } from "../../components/EmptyState";
 import { QuestionCard } from "../../components/QuestionCard";
+import { SearchCapsule } from "../../components/SearchCapsule";
 import {
   apiFetch,
   friendlyApiError,
@@ -39,6 +40,7 @@ export default function QuestionsPage() {
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const [userId, setUserId] = useState("");
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     setUserId(getStoredUserId());
@@ -79,28 +81,36 @@ export default function QuestionsPage() {
     load(status);
   }, [status]);
 
-  const enriched = useMemo(
-    () =>
-      items.map((q) => {
-        const remaining = msUntil(q.expiresAt, now);
+  const enriched = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return items
+      .map((item) => {
+        const remaining = msUntil(item.expiresAt, now);
         const effectivelyExpired =
-          q.status === "expired" || (q.status === "open" && remaining <= 0);
-        return {
-          ...q,
-          remaining,
-          effectivelyExpired,
-          // List API has no answer count; show refunded only on detail when unanswered.
-        };
-      }),
-    [items, now],
-  );
+          item.status === "expired" || (item.status === "open" && remaining <= 0);
+        return { ...item, remaining, effectivelyExpired };
+      })
+      .filter((item) => {
+        if (!q) return true;
+        const hay = `${item.venue ?? ""} ${item.topic ?? ""} ${item.id}`.toLowerCase();
+        return hay.includes(q);
+      });
+  }, [items, now, query]);
 
   return (
     <AppShell title="公海 Request">
       <p style={{ color: colors.textMuted, fontSize: 14, marginTop: 0 }}>
         每則倒數 1 小時。過期＝免費可看，不可再答。
       </p>
-      <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+      <SearchCapsule value={query} onChange={setQuery} />
+      <div
+        style={{
+          display: "flex",
+          gap: 8,
+          margin: "14px 0 12px",
+          flexWrap: "wrap",
+        }}
+      >
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -108,8 +118,9 @@ export default function QuestionsPage() {
             onClick={() => setStatus(f.key)}
             style={{
               ...chipStyle,
-              background: status === f.key ? colors.action : colors.panel,
-              color: status === f.key ? "#fff" : colors.textMuted,
+              background: status === f.key ? colors.text : colors.panel,
+              color: status === f.key ? "#fff" : colors.text,
+              borderColor: status === f.key ? colors.text : colors.border,
             }}
           >
             {f.label}
@@ -120,9 +131,14 @@ export default function QuestionsPage() {
       {error && <p style={{ color: colors.dangerSoft }}>{error}</p>}
       {!loading && !error && enriched.length === 0 && (
         <EmptyState
-          message="現在沒有開放提問——人在現場時稍後再來，或自己發一題。"
+          message={
+            query
+              ? "沒有符合搜尋的 Request。"
+              : "現在沒有開放提問——人在現場時稍後再來，或自己發一題。"
+          }
           ctaHref="/ask"
           ctaLabel="發出 Request"
+          primaryCta
         />
       )}
       <ul
@@ -131,11 +147,12 @@ export default function QuestionsPage() {
           padding: 0,
           margin: 0,
           display: "grid",
-          gap: 10,
+          gap: 16,
+          gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
         }}
       >
         {enriched.map((q) => (
-          <QuestionCard key={q.id} question={q} userId={userId} />
+          <QuestionCard key={q.id} question={q} userId={userId} showId={false} />
         ))}
       </ul>
     </AppShell>
@@ -143,10 +160,11 @@ export default function QuestionsPage() {
 }
 
 const chipStyle: CSSProperties = {
-  padding: "6px 12px",
+  padding: "10px 14px",
   borderRadius: 999,
   border: `1px solid ${colors.border}`,
   fontSize: 13,
+  fontWeight: 600,
   cursor: "pointer",
-  minHeight: 36,
+  minHeight: 40,
 };

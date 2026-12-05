@@ -68,9 +68,10 @@ export default function LedgerPage() {
           style={{
             marginTop: 12,
             padding: "14px 16px",
-            borderRadius: 12,
+            borderRadius: 16,
             background: colors.panel,
-            border: `1px solid ${colors.border}`,
+            border: `1px solid ${colors.borderSoft}`,
+            boxShadow: colors.shadowSoft,
           }}
         >
           <div style={{ color: colors.textDim, fontSize: 13 }}>
@@ -98,11 +99,11 @@ export default function LedgerPage() {
               key={e.id}
               style={{
                 padding: "10px 12px",
-                borderRadius: 10,
+                borderRadius: 14,
                 border: `1px solid ${
-                  isRefund ? "#2a5a3a" : colors.border
+                  isRefund ? colors.successBorder : colors.borderSoft
                 }`,
-                background: isRefund ? "#14241a" : colors.panelAlt,
+                background: isRefund ? colors.successBg : colors.panel,
                 fontSize: 14,
               }}
             >

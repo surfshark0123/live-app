@@ -8,15 +8,14 @@ export function BlockedBanner({
   children: ReactNode;
   tone?: "warning" | "info";
 }) {
-  const border =
-    tone === "warning" ? colors.amber : colors.link;
-  const bg = tone === "warning" ? "#2a2218" : "#1a2332";
+  const border = tone === "warning" ? colors.amberBorder : colors.border;
+  const bg = tone === "warning" ? colors.amberBg : colors.panelAlt;
   return (
     <div
       role="status"
       style={{
-        padding: "10px 12px",
-        borderRadius: 10,
+        padding: "12px 14px",
+        borderRadius: 12,
         border: `1px solid ${border}`,
         background: bg,
         color: tone === "warning" ? colors.amber : colors.textMuted,

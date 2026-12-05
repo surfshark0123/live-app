@@ -17,10 +17,11 @@ export function VerificationTrioProgress({ state }: { state: TrioState }) {
   return (
     <div
       style={{
-        padding: "12px 14px",
-        borderRadius: 12,
-        border: `1px solid ${colors.border}`,
+        padding: "14px 16px",
+        borderRadius: 16,
+        border: `1px solid ${colors.borderSoft}`,
         background: colors.panel,
+        boxShadow: colors.shadowSoft,
       }}
     >
       <div
@@ -69,8 +70,8 @@ export function VerificationTrioProgress({ state }: { state: TrioState }) {
                   justifyContent: "center",
                   fontSize: 12,
                   fontWeight: 700,
-                  background: ok ? "#1a3d2a" : colors.panelAlt,
-                  border: `1px solid ${ok ? "#2a5a3a" : colors.border}`,
+                  background: ok ? colors.successBg : colors.panelAlt,
+                  border: `1px solid ${ok ? colors.successBorder : colors.border}`,
                   color: ok ? colors.success : colors.textDim,
                   flexShrink: 0,
                 }}
