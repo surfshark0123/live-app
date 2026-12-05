@@ -4,7 +4,14 @@ import { eq } from "drizzle-orm";
 import { users } from "@onsite/db";
 import { canAnswerWithTrust, getRewardConfig } from "@onsite/config";
 import { getDb } from "../lib/db.js";
-import { applyLedgerEntry, requireUserId } from "../services/ledger.js";
+import { applyLedgerEntry } from "../services/ledger.js";
+import {
+  listLinkedProviders,
+  requireMember,
+  resolveUser,
+  toProfileDto,
+  unauthorizedMember,
+} from "../services/auth.js";
 
 export const usersRoutes = new Hono();
 
@@ -16,11 +23,18 @@ function toUserDto(row: typeof users.$inferSelect, minScore?: number) {
     pointsBalance: row.pointsBalance,
     trustScore: row.trustScore,
     canAnswer: canAnswerWithTrust(row.trustScore, min),
+    accountKind: row.accountKind,
+    email: row.email,
+    avatarUrl: row.avatarUrl,
     createdAt: row.createdAt,
   };
 }
 
-/** Create a lightweight identity (no password). v1 stub auth is still X-User-Id. */
+/**
+ * Legacy anonymous identity create (device-local).
+ * New clients should use /v1/auth/register. Kept so old links do not 404;
+ * anonymous accounts cannot access gated member APIs.
+ */
 usersRoutes.post("/users", async (c) => {
   let body: { displayName?: string } = {};
   try {
@@ -49,6 +63,11 @@ usersRoutes.post("/users", async (c) => {
       displayName,
       pointsBalance: 0,
       trustScore: rewards.trustDefault,
+      accountKind: "anonymous",
+      email: null,
+      passwordHash: null,
+      avatarUrl: null,
+      emailVerified: false,
       createdAt: now,
     })
     .run();
@@ -69,25 +88,23 @@ usersRoutes.post("/users", async (c) => {
   return c.json(
     {
       created: true,
-      user: { ...toUserDto(row, rewards.trustAnswerMinScore), pointsBalance: balance || row.pointsBalance },
+      user: {
+        ...toUserDto(row, rewards.trustAnswerMinScore),
+        pointsBalance: balance || row.pointsBalance,
+      },
     },
     201,
   );
 });
 
 usersRoutes.get("/users/me", (c) => {
-  const userId = requireUserId(c.req.header("x-user-id"));
-  if (!userId) {
-    return c.json(
-      { error: "unauthorized", message: "Missing X-User-Id header" },
-      401,
-    );
+  const user = resolveUser(c);
+  if (!user) {
+    return c.json(unauthorizedMember(), 401);
   }
-
-  const row = getDb().select().from(users).where(eq(users.id, userId)).get();
-  if (!row) {
-    return c.json({ error: "user_not_found", message: `user ${userId} not found` }, 404);
-  }
-
-  return c.json(toUserDto(row));
+  const linked = listLinkedProviders(getDb(), user.id);
+  return c.json({
+    ...toUserDto(user),
+    linkedProviders: linked,
+  });
 });

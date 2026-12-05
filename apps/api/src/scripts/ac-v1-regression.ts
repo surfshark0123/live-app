@@ -1,3 +1,4 @@
+process.env.AUTH_ALLOW_X_USER_ID = process.env.AUTH_ALLOW_X_USER_ID ?? "1";
 /**
  * AC-V1 regression: runs existing S2/S3/S4/S6/S9 smokes + direct AC-01 points check.
  * Maps results to AC-01..AC-11; knownGaps are documented and do NOT fail the suite.

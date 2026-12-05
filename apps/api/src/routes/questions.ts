@@ -22,8 +22,11 @@ import { getDb } from "../lib/db.js";
 import {
   LedgerError,
   applyLedgerEntry,
-  requireUserId,
 } from "../services/ledger.js";
+import {
+  requireMember,
+  unauthorizedMember,
+} from "../services/auth.js";
 
 const URGENCIES = new Set<Urgency>(["low", "normal", "high", "critical"]);
 const MAX_VENUE_LEN = 80;
@@ -146,16 +149,11 @@ export function effectiveQuestionStatus(
 export const questionsRoutes = new Hono();
 
 questionsRoutes.post("/questions", async (c) => {
-  const userId = requireUserId(c.req.header("x-user-id"));
-  if (!userId) {
-    return c.json(
-      {
-        error: "unauthorized",
-        message: "Missing X-User-Id header (M1 stub auth)",
-      },
-      401,
-    );
+  const member = requireMember(c);
+  if (!member) {
+    return c.json(unauthorizedMember(), 401);
   }
+  const userId = member.id;
 
   let body: {
     venue?: string;
@@ -321,6 +319,9 @@ questionsRoutes.get("/questions", (c) => {
 });
 
 questionsRoutes.get("/questions/:id/answers", (c) => {
+  if (!requireMember(c)) {
+    return c.json(unauthorizedMember(), 401);
+  }
   const id = c.req.param("id");
   const db = getDb();
   const row = db.select().from(questions).where(eq(questions.id, id)).get();
@@ -343,6 +344,9 @@ questionsRoutes.get("/questions/:id/answers", (c) => {
 });
 
 questionsRoutes.get("/questions/:id", (c) => {
+  if (!requireMember(c)) {
+    return c.json(unauthorizedMember(), 401);
+  }
   const id = c.req.param("id");
   const nowMs = Date.now();
   const row = getDb()

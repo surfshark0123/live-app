@@ -2,7 +2,9 @@
  * Demo users for the M1 / smoke script (A=提問者, B=回答者, C=確認者).
  * Default: insert if missing; do not overwrite balances in production.
  * Set SEED_RESET=1 to reset display name, balance and trust score.
+ * Seed users are members so AUTH_ALLOW_X_USER_ID smokes keep working.
  */
+import { eq } from "drizzle-orm";
 import { createDb } from "./client.js";
 import { users } from "./schema.js";
 
@@ -35,6 +37,11 @@ async function main() {
       displayName: u.displayName,
       pointsBalance: u.pointsBalance,
       trustScore: 100,
+      accountKind: "member" as const,
+      email: null as string | null,
+      passwordHash: null as string | null,
+      avatarUrl: null as string | null,
+      emailVerified: false,
       createdAt: now,
     };
     if (reset) {
@@ -47,10 +54,15 @@ async function main() {
             displayName: u.displayName,
             pointsBalance: u.pointsBalance,
             trustScore: 100,
+            accountKind: "member",
           },
         });
     } else {
       await db.insert(users).values(values).onConflictDoNothing();
+      await db
+        .update(users)
+        .set({ accountKind: "member" })
+        .where(eq(users.id, u.id));
     }
   }
 
@@ -66,6 +78,7 @@ async function main() {
           displayName: r.displayName,
           pointsBalance: r.pointsBalance,
           trustScore: r.trustScore,
+          accountKind: r.accountKind,
         })),
       },
       null,

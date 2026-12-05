@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/AppShell";
+import { RequireAuth } from "../../components/RequireAuth";
 import { EmptyState } from "../../components/EmptyState";
 import { PointsChip } from "../../components/PointsChip";
 import {
@@ -58,6 +59,7 @@ export default function LedgerPage() {
 
   return (
     <AppShell title="帳本">
+      <RequireAuth>
       <button type="button" onClick={load} style={secondaryBtnStyle}>
         重新整理
       </button>
@@ -143,6 +145,7 @@ export default function LedgerPage() {
           ctaLabel="發出 Request"
         />
       )}
+      </RequireAuth>
     </AppShell>
   );
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { apiFetch, getStoredUserId, type MeDto } from "../lib/api";
+import { fetchMe, getStoredUserId, loginPath, type MeDto } from "../lib/api";
 import { colors } from "../lib/ui";
 import { PointsChip } from "./PointsChip";
 
@@ -49,23 +49,15 @@ export function AppShell({
   }, []);
 
   useEffect(() => {
-    if (!userId) {
-      setMe(null);
-      return;
-    }
     let cancelled = false;
     (async () => {
-      try {
-        const data = await apiFetch<MeDto>("/v1/users/me", { userId });
-        if (!cancelled) setMe(data);
-      } catch {
-        if (!cancelled) setMe(null);
-      }
+      const data = await fetchMe();
+      if (!cancelled) setMe(data && data.accountKind !== "anonymous" ? data : null);
     })();
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, pathname]);
 
   return (
     <div
@@ -132,13 +124,13 @@ export function AppShell({
               </Link>
             ) : hydrated ? (
               <Link
-                href="/points"
+                href={loginPath(pathname)}
                 style={{
                   ...chipLink,
                   border: `1px solid ${colors.border}`,
                 }}
               >
-                建立身分
+                登入
               </Link>
             ) : null}
           </div>

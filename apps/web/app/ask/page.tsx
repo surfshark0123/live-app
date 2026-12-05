@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "../../components/AppShell";
+import { RequireAuth } from "../../components/RequireAuth";
 import { PointsChip } from "../../components/PointsChip";
 import { UrgencySelector } from "../../components/UrgencySelector";
 import {
@@ -48,7 +49,7 @@ export default function AskPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!getStoredUserId()) {
-      setError("請先建立或選擇身分。");
+      setError("請先註冊或登入會員。");
       return;
     }
     setBusy(true);
@@ -79,6 +80,7 @@ export default function AskPage() {
 
   return (
     <AppShell title="發出 Request">
+      <RequireAuth>
       <p style={{ color: colors.textMuted, fontSize: 14, marginTop: 0 }}>
         寫下地點和你想知道的現場情況。香港各地皆可，不限單一場景。
       </p>
@@ -160,6 +162,7 @@ export default function AskPage() {
           </div>
         </div>
       )}
+      </RequireAuth>
     </AppShell>
   );
 }

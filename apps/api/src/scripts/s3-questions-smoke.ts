@@ -1,3 +1,4 @@
+process.env.AUTH_ALLOW_X_USER_ID = process.env.AUTH_ALLOW_X_USER_ID ?? "1";
 /**
  * S3 smoke: create question with urgency pricing + ledger debit; list/get; idempotent replay.
  * Restores asker balance and deletes smoke rows afterward.

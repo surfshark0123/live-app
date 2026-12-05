@@ -1,3 +1,4 @@
+process.env.AUTH_ALLOW_X_USER_ID = process.env.AUTH_ALLOW_X_USER_ID ?? "1";
 /**
  * S6 HTTP smoke: exercises POST /v1/answers/:id/confirmations via Hono app.request.
  */

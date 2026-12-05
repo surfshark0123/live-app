@@ -1,3 +1,4 @@
+process.env.AUTH_ALLOW_X_USER_ID = process.env.AUTH_ALLOW_X_USER_ID ?? "1";
 /**
  * S4 smoke: answer with verification fields + geofence; reject missing/out-of-fence;
  * face-blur stub; get by id. Cleans up smoke rows afterward.

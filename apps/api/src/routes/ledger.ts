@@ -7,9 +7,12 @@ import {
   LedgerError,
   applyLedgerEntry,
   listLedgerForUser,
-  requireUserId,
   toLedgerDto,
 } from "../services/ledger.js";
+import {
+  requireMember,
+  unauthorizedMember,
+} from "../services/auth.js";
 import type { LedgerReason } from "@onsite/shared";
 
 const LEDGER_REASONS = new Set<LedgerReason>([
@@ -31,13 +34,11 @@ const LEDGER_REASONS = new Set<LedgerReason>([
 export const ledgerRoutes = new Hono();
 
 ledgerRoutes.get("/users/me/ledger", (c) => {
-  const userId = requireUserId(c.req.header("x-user-id"));
-  if (!userId) {
-    return c.json(
-      { error: "unauthorized", message: "Missing X-User-Id header (M1 stub auth)" },
-      401,
-    );
+  const member = requireMember(c);
+  if (!member) {
+    return c.json(unauthorizedMember(), 401);
   }
+  const userId = member.id;
 
   const limitRaw = Number(c.req.query("limit") ?? "50");
   const limit = Number.isFinite(limitRaw) ? limitRaw : 50;
@@ -64,13 +65,14 @@ ledgerRoutes.post("/ledger/entries", async (c) => {
     return c.json({ error: "invalid_json" }, 400);
   }
 
-  const headerUser = requireUserId(c.req.header("x-user-id"));
-  const userId = body.userId?.trim() || headerUser;
-  if (!userId) {
-    return c.json(
-      { error: "unauthorized", message: "Provide userId or X-User-Id" },
-      401,
-    );
+  const member = requireMember(c);
+  if (!member) {
+    return c.json(unauthorizedMember(), 401);
+  }
+  // Member may only write their own ledger via this debug endpoint.
+  const userId = member.id;
+  if (body.userId?.trim() && body.userId.trim() !== userId) {
+    return c.json({ error: "forbidden", message: "cannot write other user ledger" }, 403);
   }
 
   const reason = body.reason as LedgerReason | undefined;
@@ -117,13 +119,11 @@ ledgerRoutes.post("/ledger/entries", async (c) => {
 
 /** Demo ad reward: +N points, daily cap. Not a real ad network. */
 ledgerRoutes.post("/rewards/ad", (c) => {
-  const userId = requireUserId(c.req.header("x-user-id"));
-  if (!userId) {
-    return c.json(
-      { error: "unauthorized", message: "Missing X-User-Id header" },
-      401,
-    );
+  const member = requireMember(c);
+  if (!member) {
+    return c.json(unauthorizedMember(), 401);
   }
+  const userId = member.id;
   const rewards = getRewardConfig();
   const db = getDb();
   const day = new Date().toISOString().slice(0, 10);

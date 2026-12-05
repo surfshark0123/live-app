@@ -1,3 +1,4 @@
+process.env.AUTH_ALLOW_X_USER_ID = process.env.AUTH_ALLOW_X_USER_ID ?? "1";
 /**
  * S10 smoke: unanswered expire → full question_expire_refund; answered expire → no refund.
  */

@@ -1,3 +1,4 @@
+process.env.AUTH_ALLOW_X_USER_ID = process.env.AUTH_ALLOW_X_USER_ID ?? "1";
 /**
  * S9 smoke (HTTP via Hono app.request):
  * 1) A creates question → expiresAt ~1h

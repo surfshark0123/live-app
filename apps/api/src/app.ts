@@ -5,6 +5,7 @@ import { usersRoutes } from "./routes/users.js";
 import { questionsRoutes } from "./routes/questions.js";
 import { answersRoutes } from "./routes/answers.js";
 import { ledgerRoutes } from "./routes/ledger.js";
+import { authRoutes } from "./routes/auth.js";
 
 const app = new Hono();
 
@@ -42,6 +43,7 @@ app.use(
     origin: (origin) => allowedOrigin(origin),
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization", "X-User-Id"],
+    credentials: true,
   }),
 );
 
@@ -74,6 +76,7 @@ app.get("/v1/config/points", (c) => {
   });
 });
 
+app.route("/v1", authRoutes);
 app.route("/v1", usersRoutes);
 app.route("/v1", questionsRoutes);
 app.route("/v1", answersRoutes);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { AppShell } from "../../../components/AppShell";
+import { RequireAuth } from "../../../components/RequireAuth";
 import { BlockedBanner } from "../../../components/BlockedBanner";
 import { EmptyState } from "../../../components/EmptyState";
 import { PointsChip } from "../../../components/PointsChip";
@@ -159,6 +160,7 @@ export default function QuestionDetailPage({
   return (
 
     <AppShell title="問題詳情">
+      <RequireAuth>
       {loading && <p style={{ color: colors.textDim }}>載入中…</p>}
       {error && <p style={{ color: colors.dangerSoft }}>{error}</p>}
       {question && (
@@ -352,6 +354,7 @@ export default function QuestionDetailPage({
           </li>
         ))}
       </ul>
+      </RequireAuth>
     </AppShell>
   );
 }

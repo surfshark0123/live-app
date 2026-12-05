@@ -33,9 +33,12 @@ import {
 import {
   applyLedgerEntry,
   LedgerError,
-  requireUserId,
   toLedgerDto,
 } from "../services/ledger.js";
+import {
+  requireMember,
+  unauthorizedMember,
+} from "../services/auth.js";
 import { checkHongKongBounds } from "../services/geofence.js";
 import { applyFaceBlurStub } from "../services/face-blur.js";
 
@@ -118,16 +121,11 @@ function isFiniteNumber(n: unknown): n is number {
 export const answersRoutes = new Hono();
 
 answersRoutes.post("/answers", async (c) => {
-  const userId = requireUserId(c.req.header("x-user-id"));
-  if (!userId) {
-    return c.json(
-      {
-        error: "unauthorized",
-        message: "Missing X-User-Id header (M1 stub auth)",
-      },
-      401,
-    );
+  const member = requireMember(c);
+  if (!member) {
+    return c.json(unauthorizedMember(), 401);
   }
+  const userId = member.id;
 
   let body: {
     questionId?: string;
@@ -380,6 +378,9 @@ answersRoutes.post("/answers", async (c) => {
 });
 
 answersRoutes.get("/answers", (c) => {
+  if (!requireMember(c)) {
+    return c.json(unauthorizedMember(), 401);
+  }
   const statusFilter = (c.req.query("status") ?? "pending_confirmation").trim();
   const questionId = c.req.query("questionId")?.trim();
   const db = getDb();
@@ -432,6 +433,9 @@ answersRoutes.get("/answers", (c) => {
 });
 
 answersRoutes.get("/answers/:id", (c) => {
+  if (!requireMember(c)) {
+    return c.json(unauthorizedMember(), 401);
+  }
   const id = c.req.param("id");
   const db = getDb();
   const row = db.select().from(answers).where(eq(answers.id, id)).get();
@@ -460,16 +464,11 @@ answersRoutes.get("/answers/:id", (c) => {
 });
 
 answersRoutes.post("/answers/:id/confirmations", async (c) => {
-  const userId = requireUserId(c.req.header("x-user-id"));
-  if (!userId) {
-    return c.json(
-      {
-        error: "unauthorized",
-        message: "Missing X-User-Id header (M1 stub auth)",
-      },
-      401,
-    );
+  const member = requireMember(c);
+  if (!member) {
+    return c.json(unauthorizedMember(), 401);
   }
+  const userId = member.id;
 
   const answerId = c.req.param("id");
   let body: { verdict?: string } = {};
@@ -690,13 +689,11 @@ answersRoutes.post("/answers/:id/confirmations", async (c) => {
 });
 
 answersRoutes.post("/answers/:id/reports", async (c) => {
-  const userId = requireUserId(c.req.header("x-user-id"));
-  if (!userId) {
-    return c.json(
-      { error: "unauthorized", message: "Missing X-User-Id header" },
-      401,
-    );
+  const member = requireMember(c);
+  if (!member) {
+    return c.json(unauthorizedMember(), 401);
   }
+  const userId = member.id;
 
   const answerId = c.req.param("id");
   let body: { verdict?: string } = {};

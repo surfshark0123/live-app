@@ -1,4 +1,4 @@
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
 export const DEMO_USERS = [
   { id: "user_ask_a", label: "演示：提問者 A" },
@@ -8,6 +8,7 @@ export const DEMO_USERS = [
 
 export type DemoUserId = (typeof DEMO_USERS)[number]["id"];
 
+/** Legacy anonymous device id — used only to link on register. */
 const USER_KEY = "live_user_id";
 const LEGACY_USER_KEY = "onsite_demo_user";
 
@@ -41,7 +42,7 @@ export const API_ERROR_ZH: Record<string, string> = {
   already_confirmed: "你已確認過這則回答。",
   answer_not_confirmable: "這則回答目前不可確認。",
   geofence_rejected: "定位須在香港範圍內，請確認位置後再試。",
-  unauthorized: "請先建立或選擇身分。",
+  unauthorized: "請先註冊或登入會員。",
   user_not_found: "找不到此使用者。",
   not_found: "找不到內容。",
   trust_restricted: "評分過低，暫時不能送出新的 Response。",
@@ -50,6 +51,12 @@ export const API_ERROR_ZH: Record<string, string> = {
   purchases_not_available: "真實購買尚未開放。",
   photo_too_large: "照片太大，請換一張較小的照片。",
   invalid_display_name: "名稱須為 1 至 24 個字。",
+  invalid_email: "電郵格式不正確。",
+  invalid_password: "密碼須為 8 至 128 個字元。",
+  invalid_credentials: "電郵或密碼不正確。",
+  email_taken: "此電郵已註冊，請改為登入。",
+  oauth_not_configured: "此社群登入尚未設定。",
+  member_required: "此功能僅開放給註冊會員。",
 };
 
 export class ApiError extends Error {
@@ -70,9 +77,7 @@ export function friendlyApiError(err: unknown): string {
   }
   if (err instanceof Error) {
     const raw = err.message;
-    // Map if message itself is a known code
     if (API_ERROR_ZH[raw]) return API_ERROR_ZH[raw];
-    // Map common English stubs embedded in message
     for (const [code, zh] of Object.entries(API_ERROR_ZH)) {
       if (raw.includes(code)) return zh;
     }
@@ -88,6 +93,7 @@ export async function apiFetch<T>(
   const headers: Record<string, string> = {
     Accept: "application/json",
   };
+  // Dev/smoke header fallback only; production relies on httpOnly session cookie.
   const userId = opts.userId ?? getStoredUserId();
   if (userId) headers["X-User-Id"] = userId;
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
@@ -96,10 +102,12 @@ export async function apiFetch<T>(
     method: opts.method ?? "GET",
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    credentials: "include",
   });
   const data = (await res.json().catch(() => ({}))) as {
     error?: string;
     message?: string;
+    user?: MeDto;
   };
   if (!res.ok) {
     const code = String(data?.error ?? `http_${res.status}`);
@@ -182,7 +190,48 @@ export type MeDto = {
   trustScore?: number;
   canAnswer?: boolean;
   createdAt?: string;
+  accountKind?: string;
+  email?: string | null;
+  avatarUrl?: string | null;
+  emailVerified?: boolean;
+  linkedProviders?: string[];
 };
+
+export type AuthProvidersDto = {
+  password: boolean;
+  google: boolean;
+  apple: boolean;
+  facebook: boolean;
+};
+
+export async function fetchAuthProviders(): Promise<AuthProvidersDto> {
+  try {
+    const data = await apiFetch<{ providers: AuthProvidersDto }>(
+      "/v1/auth/providers",
+    );
+    return data.providers;
+  } catch {
+    return { password: true, google: false, apple: false, facebook: false };
+  }
+}
+
+export async function fetchMe(): Promise<MeDto | null> {
+  try {
+    const data = await apiFetch<{ user?: MeDto } & MeDto>("/v1/auth/me");
+    return data.user ?? data;
+  } catch {
+    try {
+      return await apiFetch<MeDto>("/v1/users/me");
+    } catch {
+      return null;
+    }
+  }
+}
+
+export function loginPath(returnTo?: string): string {
+  const r = returnTo && returnTo.startsWith("/") ? returnTo : "/";
+  return `/login?returnTo=${encodeURIComponent(r)}`;
+}
 
 /** Format ms remaining as H:MM:SS or 「已過期」. */
 export function formatCountdown(msRemaining: number | null | undefined): string {

@@ -24,7 +24,12 @@ export async function startProduction(port: number) {
 
   const server = createServer((req, res) => {
     const url = req.url ?? "/";
-    if (url === "/health" || url.startsWith("/v1/") || url === "/v1") {
+    const pathOnly = url.split("?")[0] ?? "/";
+    if (
+      pathOnly === "/health" ||
+      pathOnly === "/v1" ||
+      pathOnly.startsWith("/v1/")
+    ) {
       return apiListener(req, res);
     }
     return handle(req, res);

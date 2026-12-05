@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/AppShell";
+import { RequireAuth } from "../../components/RequireAuth";
 import { BlockedBanner } from "../../components/BlockedBanner";
 import { EmptyState } from "../../components/EmptyState";
 import { PrivacyBlurCallout } from "../../components/PrivacyBlurCallout";
@@ -124,6 +125,7 @@ export default function ConfirmPage() {
 
   return (
     <AppShell title="待確認">
+      <RequireAuth>
       <p style={{ color: colors.textMuted, fontSize: 14, marginTop: 0 }}>
         幫看一眼是否像真實現場。經 1 人確認即可發點；確認有少量點數。不能確認自己的回答；該題提問者亦不可確認。若發現虛假回答，可標示並扣對方評分。
       </p>
@@ -233,6 +235,7 @@ export default function ConfirmPage() {
           );
         })}
       </ul>
+      </RequireAuth>
     </AppShell>
   );
 }

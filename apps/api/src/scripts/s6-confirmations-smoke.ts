@@ -1,3 +1,4 @@
+process.env.AUTH_ALLOW_X_USER_ID = process.env.AUTH_ALLOW_X_USER_ID ?? "1";
 /**
  * S6 smoke: confirm answer (asker ≠ responder); threshold→confirmed;
  * answer_reward + confirm_reward idempotent; reject self-confirm.

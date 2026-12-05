@@ -1,3 +1,4 @@
+process.env.AUTH_ALLOW_X_USER_ID = process.env.AUTH_ALLOW_X_USER_ID ?? "1";
 /**
  * S2 smoke: idempotent debit/credit + list ledger against local seed DB.
  * Restores asker balance afterward.

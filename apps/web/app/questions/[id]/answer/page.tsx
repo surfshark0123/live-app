@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, use, useEffect, useMemo, useState } from "react";
 import { AppShell } from "../../../../components/AppShell";
+import { RequireAuth } from "../../../../components/RequireAuth";
 import { BlockedBanner } from "../../../../components/BlockedBanner";
 import { PrivacyBlurCallout } from "../../../../components/PrivacyBlurCallout";
 import { VerificationTrioProgress } from "../../../../components/VerificationTrioProgress";
@@ -184,6 +185,7 @@ export default function AnswerPage({
 
   return (
     <AppShell title="送出 Response">
+      <RequireAuth>
       {loadError && <p style={{ color: colors.dangerSoft }}>{loadError}</p>}
       {question && (
         <p style={{ color: colors.textMuted, fontSize: 14, marginTop: 0 }}>
@@ -321,6 +323,7 @@ export default function AnswerPage({
           </Link>
         </p>
       )}
+      </RequireAuth>
     </AppShell>
   );
 }
