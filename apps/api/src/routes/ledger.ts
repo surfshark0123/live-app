@@ -10,8 +10,7 @@ import {
   toLedgerDto,
 } from "../services/ledger.js";
 import {
-  requireMember,
-  unauthorizedMember,
+  gateVerifiedMember,
 } from "../services/auth.js";
 import type { LedgerReason } from "@onsite/shared";
 
@@ -34,10 +33,11 @@ const LEDGER_REASONS = new Set<LedgerReason>([
 export const ledgerRoutes = new Hono();
 
 ledgerRoutes.get("/users/me/ledger", (c) => {
-  const member = requireMember(c);
-  if (!member) {
-    return c.json(unauthorizedMember(), 401);
+  const gate = gateVerifiedMember(c);
+  if (!gate.ok) {
+    return c.json(gate.body, gate.status);
   }
+  const member = gate.user;
   const userId = member.id;
 
   const limitRaw = Number(c.req.query("limit") ?? "50");
@@ -65,10 +65,11 @@ ledgerRoutes.post("/ledger/entries", async (c) => {
     return c.json({ error: "invalid_json" }, 400);
   }
 
-  const member = requireMember(c);
-  if (!member) {
-    return c.json(unauthorizedMember(), 401);
+  const gate = gateVerifiedMember(c);
+  if (!gate.ok) {
+    return c.json(gate.body, gate.status);
   }
+  const member = gate.user;
   // Member may only write their own ledger via this debug endpoint.
   const userId = member.id;
   if (body.userId?.trim() && body.userId.trim() !== userId) {
@@ -119,10 +120,11 @@ ledgerRoutes.post("/ledger/entries", async (c) => {
 
 /** Demo ad reward: +N points, daily cap. Not a real ad network. */
 ledgerRoutes.post("/rewards/ad", (c) => {
-  const member = requireMember(c);
-  if (!member) {
-    return c.json(unauthorizedMember(), 401);
+  const gate = gateVerifiedMember(c);
+  if (!gate.ok) {
+    return c.json(gate.body, gate.status);
   }
+  const member = gate.user;
   const userId = member.id;
   const rewards = getRewardConfig();
   const db = getDb();

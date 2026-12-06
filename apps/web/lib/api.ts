@@ -57,6 +57,13 @@ export const API_ERROR_ZH: Record<string, string> = {
   email_taken: "此電郵已註冊，請改為登入。",
   oauth_not_configured: "此社群登入尚未設定。",
   member_required: "此功能僅開放給註冊會員。",
+  email_unverified: "請先完成電郵驗證碼確認，才能使用會員功能。",
+  invalid_code: "驗證碼不正確。",
+  expired: "驗證碼已過期，請重發。",
+  too_many_attempts: "嘗試驗證次數過多，請重發驗證碼。",
+  cooldown: "請稍候再重發驗證碼。",
+  rate_limited: "驗證碼發送次數過多，請稍後再試。",
+  no_email: "此帳戶沒有電郵，無法驗證。",
 };
 
 export class ApiError extends Error {

@@ -46,11 +46,13 @@ function migrateSqlite(sqlite: InstanceType<typeof Database>) {
   }
 
   // Unique email when present (SQLite allows multiple NULLs).
-  sqlite.exec(`
-    CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique
-      ON users (email)
-      WHERE email IS NOT NULL;
-  `);
+  if (userCols.length > 0) {
+    sqlite.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique
+        ON users (email)
+        WHERE email IS NOT NULL;
+    `);
+  }
 
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS answer_reports (
@@ -91,12 +93,66 @@ function migrateSqlite(sqlite: InstanceType<typeof Database>) {
   `);
 
   // Promote known demo/seed users to members so smoke scripts can use X-User-Id under AUTH_ALLOW_X_USER_ID.
+  if (userCols.length > 0) {
+    sqlite.exec(`
+      UPDATE users
+      SET account_kind = 'member'
+      WHERE id IN ('user_ask_a', 'user_ans_b', 'user_cfm_c')
+        AND (account_kind IS NULL OR account_kind = 'anonymous');
+    `);
+  }
+
   sqlite.exec(`
-    UPDATE users
-    SET account_kind = 'member'
-    WHERE id IN ('user_ask_a', 'user_ans_b', 'user_cfm_c')
-      AND (account_kind IS NULL OR account_kind = 'anonymous');
+    CREATE TABLE IF NOT EXISTS email_otps (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      consumed_at TEXT,
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      last_sent_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS email_otps_user ON email_otps (user_id);
+    CREATE INDEX IF NOT EXISTS email_otps_email ON email_otps (email);
   `);
+
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id TEXT PRIMARY KEY,
+      applied_at TEXT NOT NULL
+    );
+  `);
+
+  const otpBackfill = sqlite
+    .prepare("SELECT 1 AS ok FROM schema_migrations WHERE id = ?")
+    .get("otp_backfill_existing_members_verified") as { ok: number } | undefined;
+  if (!otpBackfill && userCols.length > 0) {
+    // Existing members (incl. password / smoke) stay usable; only NEW email registrations need OTP.
+    sqlite.exec(`
+      UPDATE users
+      SET email_verified = 1
+      WHERE account_kind = 'member';
+    `);
+    sqlite
+      .prepare(
+        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
+      )
+      .run(
+        "otp_backfill_existing_members_verified",
+        new Date().toISOString(),
+      );
+  }
+
+  // Seed demo identities used with AUTH_ALLOW_X_USER_ID must remain verified.
+  if (userCols.length > 0) {
+    sqlite.exec(`
+      UPDATE users
+      SET email_verified = 1, account_kind = 'member'
+      WHERE id IN ('user_ask_a', 'user_ans_b', 'user_cfm_c');
+    `);
+  }
 }
 
 export function createDb(databaseUrl?: string) {

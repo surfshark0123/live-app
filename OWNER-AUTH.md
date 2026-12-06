@@ -63,3 +63,24 @@ fly secrets set -a live-hk \
 ## 匿名身分遷移
 
 舊版用瀏覽器 `localStorage` + `X-User-Id` 建立匿名使用者。註冊／社群登入時若帶上同一個 `linkUserId`，會**就地升級**該列為 `member`（保留點數與提問／回答／確認身份）。登入已有電郵帳戶時**不會**把別人的匿名點數併入，以免被盜用。
+
+
+## 電郵註冊 OTP（2026-12-06）
+
+電郵＋密碼**新註冊**必須通過寄至該信箱的一次性驗證碼（約 10 分鐘有效）後，才能使用會員閘功能（Request 全文、發問、回答、確認、帳本、點數）。Google／Facebook 登入不需再做第二道 OTP。既有電郵會員在上線時會被視為已驗證，不會被鎖在門外。
+
+### 寄信（Resend）
+
+Production 需設定：
+
+```bash
+fly secrets set -a live-hk \
+  RESEND_API_KEY="re_..." \
+  EMAIL_FROM="Live <noreply@your-verified-domain>"
+```
+
+1. 到 [Resend](https://resend.com) 註冊並建立 API Key。  
+2. 驗證寄件網域（未驗證時只能用 Resend 測試收件限制）。  
+3. 設定 secrets 後機器會重啟；沒有 `RESEND_API_KEY` 時註冊／重發仍會建立 hashed OTP，但**不會**假裝已寄出。
+
+可選：`OTP_PEPPER`（雜湊驗證碼用；未設則用開發預設，production 建議自訂）。

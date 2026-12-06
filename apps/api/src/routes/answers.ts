@@ -36,8 +36,7 @@ import {
   toLedgerDto,
 } from "../services/ledger.js";
 import {
-  requireMember,
-  unauthorizedMember,
+  gateVerifiedMember,
 } from "../services/auth.js";
 import { checkHongKongBounds } from "../services/geofence.js";
 import { applyFaceBlurStub } from "../services/face-blur.js";
@@ -121,10 +120,11 @@ function isFiniteNumber(n: unknown): n is number {
 export const answersRoutes = new Hono();
 
 answersRoutes.post("/answers", async (c) => {
-  const member = requireMember(c);
-  if (!member) {
-    return c.json(unauthorizedMember(), 401);
+  const gate = gateVerifiedMember(c);
+  if (!gate.ok) {
+    return c.json(gate.body, gate.status);
   }
+  const member = gate.user;
   const userId = member.id;
 
   let body: {
@@ -378,8 +378,11 @@ answersRoutes.post("/answers", async (c) => {
 });
 
 answersRoutes.get("/answers", (c) => {
-  if (!requireMember(c)) {
-    return c.json(unauthorizedMember(), 401);
+  {
+    const gate = gateVerifiedMember(c);
+    if (!gate.ok) {
+      return c.json(gate.body, gate.status);
+    }
   }
   const statusFilter = (c.req.query("status") ?? "pending_confirmation").trim();
   const questionId = c.req.query("questionId")?.trim();
@@ -433,8 +436,11 @@ answersRoutes.get("/answers", (c) => {
 });
 
 answersRoutes.get("/answers/:id", (c) => {
-  if (!requireMember(c)) {
-    return c.json(unauthorizedMember(), 401);
+  {
+    const gate = gateVerifiedMember(c);
+    if (!gate.ok) {
+      return c.json(gate.body, gate.status);
+    }
   }
   const id = c.req.param("id");
   const db = getDb();
@@ -464,10 +470,11 @@ answersRoutes.get("/answers/:id", (c) => {
 });
 
 answersRoutes.post("/answers/:id/confirmations", async (c) => {
-  const member = requireMember(c);
-  if (!member) {
-    return c.json(unauthorizedMember(), 401);
+  const gate = gateVerifiedMember(c);
+  if (!gate.ok) {
+    return c.json(gate.body, gate.status);
   }
+  const member = gate.user;
   const userId = member.id;
 
   const answerId = c.req.param("id");
@@ -689,10 +696,11 @@ answersRoutes.post("/answers/:id/confirmations", async (c) => {
 });
 
 answersRoutes.post("/answers/:id/reports", async (c) => {
-  const member = requireMember(c);
-  if (!member) {
-    return c.json(unauthorizedMember(), 401);
+  const gate = gateVerifiedMember(c);
+  if (!gate.ok) {
+    return c.json(gate.body, gate.status);
   }
+  const member = gate.user;
   const userId = member.id;
 
   const answerId = c.req.param("id");

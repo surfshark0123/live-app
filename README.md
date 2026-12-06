@@ -34,7 +34,7 @@ pnpm db:setup          # 或 SEED_RESET=1 重置演示帳號
 pnpm dev               # API :3001 + Web :3000
 ```
 
-演示帳號：`user_ask_a`（500 點）、`user_ans_b`（100）、`user_cfm_c`（100）。
+演示帳號：`user_ask_a`（500 點）、`user_ans_b`（100）、`user_cfm_c`（100）——僅煙測種子，**不是**新用戶預設。新註冊歡迎點數為 **40**；電郵註冊須 OTP 驗證（見 OWNER-AUTH.md）。
 
 驗收：`pnpm smoke:s10`（含 s9）。
 

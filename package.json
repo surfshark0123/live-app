@@ -2,7 +2,7 @@
   "name": "live-app",
   "private": true,
   "version": "0.0.0",
-  "description": "Live — Request & Response 取得最即時現場消息（香港網頁版）",
+  "description": "Live \u2014 Request & Response \u53d6\u5f97\u6700\u5373\u6642\u73fe\u5834\u6d88\u606f\uff08\u9999\u6e2f\u7db2\u9801\u7248\uff09",
   "scripts": {
     "dev:api": "pnpm --filter @onsite/api dev",
     "dev:web": "pnpm --filter @onsite/web dev",
@@ -19,7 +19,8 @@
     "smoke:s10": "pnpm --filter @onsite/api smoke:s10",
     "smoke:ac-v1": "pnpm --filter @onsite/api smoke:ac-v1",
     "start:prod": "pnpm --filter @onsite/api start:prod",
-    "build:prod": "pnpm --filter @onsite/web build"
+    "build:prod": "pnpm --filter @onsite/web build",
+    "smoke:otp": "pnpm --filter @onsite/api smoke:otp"
   },
   "engines": {
     "node": ">=20"

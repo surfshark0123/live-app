@@ -115,6 +115,26 @@ export function ProfilePanel({
       }}
     >
       <h2 style={{ margin: "0 0 12px", fontSize: 18, fontWeight: 700 }}>個人資料</h2>
+      {me.emailVerified === false && (
+        <p
+          style={{
+            margin: "0 0 12px",
+            padding: "10px 12px",
+            borderRadius: 10,
+            background: colors.amberBg,
+            border: `1px solid ${colors.amberBorder}`,
+            color: colors.amber,
+            fontSize: 13,
+            lineHeight: 1.5,
+          }}
+        >
+          尚未驗證電郵。請至{" "}
+          <Link href="/verify-email" style={{ color: colors.text, fontWeight: 600 }}>
+            驗證電郵
+          </Link>{" "}
+          輸入驗證碼後，才能使用發問、回答等會員功能。
+        </p>
+      )}
       <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
         <div
           aria-hidden

@@ -24,6 +24,14 @@ export function RequireAuth({
       setMe(user);
       if (!user || user.accountKind === "anonymous") {
         router.replace(loginPath(pathname));
+        return;
+      }
+      if (user.emailVerified === false) {
+        const qs = new URLSearchParams({
+          returnTo: pathname,
+          email: user.email ?? "",
+        });
+        router.replace(`/verify-email?${qs}`);
       }
     })();
     return () => {
@@ -45,6 +53,15 @@ export function RequireAuth({
       fallback ?? (
         <p style={{ color: colors.textMuted, fontSize: 14, padding: 24 }}>
           請先登入…
+        </p>
+      )
+    );
+  }
+  if (me.emailVerified === false) {
+    return (
+      fallback ?? (
+        <p style={{ color: colors.textMuted, fontSize: 14, padding: 24 }}>
+          請先完成電郵驗證…
         </p>
       )
     );

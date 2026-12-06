@@ -29,6 +29,12 @@ import {
   verifyPassword,
 } from "../services/auth.js";
 import {
+  applyDebugOtpIfEnabled,
+  issueEmailOtp,
+  verifyEmailOtp,
+} from "../services/otp.js";
+import { mailConfigured } from "../services/mail.js";
+import {
   buildOAuthStart,
   exchangeAppleCode,
   exchangeFacebookCode,
@@ -192,11 +198,28 @@ authRoutes.post("/auth/register", async (c) => {
   ensureWelcomePoints(db, userId);
   const session = createSession(db, userId, c.req.header("user-agent"));
   setSessionCookie(c, session.rawToken);
+
+  const otp = await issueEmailOtp(db, { userId, email });
+  applyDebugOtpIfEnabled(db, userId, email);
+
   const row = db.select().from(users).where(eq(users.id, userId)).get()!;
   return c.json(
     {
       created,
       linkedAnonymous: Boolean(anon),
+      requiresEmailVerification: true,
+      emailVerification: {
+        emailSent: otp.ok ? otp.emailSent : false,
+        mailConfigured: mailConfigured(),
+        expiresAt: otp.ok ? otp.expiresAt : null,
+        message: otp.ok
+          ? otp.emailSent
+            ? "驗證碼已寄出，請查收電郵並輸入驗證碼"
+            : mailConfigured()
+              ? "驗證碼寄送失敗，請稍後重試"
+              : "電郵寄送尚未設定，請聯絡管理員完成信箱設定後再重發"
+          : otp.message,
+      },
       user: toProfileDto(row, listLinkedProviders(db, userId)),
     },
     created ? 201 : 200,
@@ -243,8 +266,87 @@ authRoutes.post("/auth/login", async (c) => {
   const session = createSession(db, row.id, c.req.header("user-agent"));
   setSessionCookie(c, session.rawToken);
   const refreshed = db.select().from(users).where(eq(users.id, row.id)).get()!;
+  const needsVerify = !refreshed.emailVerified;
   return c.json({
+    requiresEmailVerification: needsVerify,
     user: toProfileDto(refreshed, listLinkedProviders(db, refreshed.id)),
+  });
+});
+
+authRoutes.post("/auth/verify-email", async (c) => {
+  const user = requireMember(c);
+  if (!user) return c.json(unauthorizedMember(), 401);
+  let body: { code?: string } = {};
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "invalid_json" }, 400);
+  }
+  if (user.emailVerified) {
+    const linked = listLinkedProviders(getDb(), user.id);
+    return c.json({ alreadyVerified: true, user: toProfileDto(user, linked) });
+  }
+  if (!user.email) {
+    return c.json(
+      { error: "no_email", message: "此帳戶沒有電郵，無法驗證" },
+      400,
+    );
+  }
+  const db = getDb();
+  const result = verifyEmailOtp(db, {
+    userId: user.id,
+    email: user.email,
+    code: String(body.code ?? ""),
+  });
+  if (!result.ok) {
+    return c.json({ error: result.error, message: result.message }, 400);
+  }
+  db.update(users)
+    .set({ emailVerified: true })
+    .where(eq(users.id, user.id))
+    .run();
+  const refreshed = db.select().from(users).where(eq(users.id, user.id)).get()!;
+  return c.json({
+    verified: true,
+    user: toProfileDto(refreshed, listLinkedProviders(db, refreshed.id)),
+  });
+});
+
+authRoutes.post("/auth/resend-otp", async (c) => {
+  const user = requireMember(c);
+  if (!user) return c.json(unauthorizedMember(), 401);
+  if (user.emailVerified) {
+    return c.json({ alreadyVerified: true });
+  }
+  if (!user.email) {
+    return c.json(
+      { error: "no_email", message: "此帳戶沒有電郵，無法寄送驗證碼" },
+      400,
+    );
+  }
+  const db = getDb();
+  const otp = await issueEmailOtp(db, { userId: user.id, email: user.email });
+  applyDebugOtpIfEnabled(db, user.id, user.email);
+  if (!otp.ok) {
+    return c.json(
+      {
+        error: otp.error,
+        message: otp.message,
+        retryAfterSeconds: otp.retryAfterSeconds,
+      },
+      otp.error === "cooldown" ? 429 : 400,
+    );
+  }
+  return c.json({
+    emailSent: otp.emailSent,
+    mailConfigured: otp.mailConfigured,
+    expiresAt: otp.expiresAt,
+    cooldownSeconds: otp.cooldownSeconds,
+    message: otp.emailSent
+      ? "驗證碼已重新寄出"
+      : otp.mailConfigured
+        ? "驗證碼寄送失敗，請稍後再試"
+        : "電郵寄送尚未設定（需 RESEND_API_KEY）",
   });
 });
 

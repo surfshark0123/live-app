@@ -252,6 +252,43 @@ export function unauthorizedMember() {
   } as const;
 }
 
+export function unauthorizedUnverified() {
+  return {
+    error: "email_unverified",
+    message: "請先完成電郵驗證碼確認，才能使用會員功能",
+  } as const;
+}
+
+/** Member session that has completed email verification (or OAuth). */
+export function requireVerifiedMember(c: Context): UserRow | null {
+  const user = requireMember(c);
+  if (!user) return null;
+  if (!user.emailVerified) return null;
+  return user;
+}
+
+export type VerifiedGate =
+  | { ok: true; user: UserRow }
+  | {
+      ok: false;
+      status: 401 | 403;
+      body:
+        | ReturnType<typeof unauthorizedMember>
+        | ReturnType<typeof unauthorizedUnverified>;
+    };
+
+/** Prefer this for gated product APIs so unverified members get 403, not 401. */
+export function gateVerifiedMember(c: Context): VerifiedGate {
+  const user = resolveUser(c);
+  if (!user || user.accountKind !== "member") {
+    return { ok: false, status: 401, body: unauthorizedMember() };
+  }
+  if (!user.emailVerified) {
+    return { ok: false, status: 403, body: unauthorizedUnverified() };
+  }
+  return { ok: true, user };
+}
+
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -359,12 +396,13 @@ export function findOrCreateOAuthUser(
           createdAt: new Date().toISOString(),
         })
         .run();
-      if (byEmail.accountKind !== "member") {
-        db.update(users)
-          .set({ accountKind: "member" })
-          .where(eq(users.id, byEmail.id))
-          .run();
-      }
+      db.update(users)
+        .set({
+          accountKind: "member",
+          emailVerified: true,
+        })
+        .where(eq(users.id, byEmail.id))
+        .run();
       const refreshed =
         db.select().from(users).where(eq(users.id, byEmail.id)).get()!;
       return { user: refreshed, created: false };
@@ -380,7 +418,7 @@ export function findOrCreateOAuthUser(
         accountKind: "member",
         email: input.email ? normalizeEmail(input.email) : anon.email,
         avatarUrl: input.avatarUrl ?? anon.avatarUrl,
-        emailVerified: input.emailVerified,
+        emailVerified: true,
         displayName: anon.displayName || input.displayName,
       })
       .where(eq(users.id, anon.id))
@@ -410,7 +448,7 @@ export function findOrCreateOAuthUser(
       email: input.email ? normalizeEmail(input.email) : null,
       passwordHash: null,
       avatarUrl: input.avatarUrl,
-      emailVerified: input.emailVerified,
+      emailVerified: true,
       createdAt: now,
     })
     .run();

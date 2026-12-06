@@ -24,8 +24,7 @@ import {
   applyLedgerEntry,
 } from "../services/ledger.js";
 import {
-  requireMember,
-  unauthorizedMember,
+  gateVerifiedMember,
 } from "../services/auth.js";
 
 const URGENCIES = new Set<Urgency>(["low", "normal", "high", "critical"]);
@@ -149,10 +148,11 @@ export function effectiveQuestionStatus(
 export const questionsRoutes = new Hono();
 
 questionsRoutes.post("/questions", async (c) => {
-  const member = requireMember(c);
-  if (!member) {
-    return c.json(unauthorizedMember(), 401);
+  const gate = gateVerifiedMember(c);
+  if (!gate.ok) {
+    return c.json(gate.body, gate.status);
   }
+  const member = gate.user;
   const userId = member.id;
 
   let body: {
@@ -319,8 +319,11 @@ questionsRoutes.get("/questions", (c) => {
 });
 
 questionsRoutes.get("/questions/:id/answers", (c) => {
-  if (!requireMember(c)) {
-    return c.json(unauthorizedMember(), 401);
+  {
+    const gate = gateVerifiedMember(c);
+    if (!gate.ok) {
+      return c.json(gate.body, gate.status);
+    }
   }
   const id = c.req.param("id");
   const db = getDb();
@@ -344,8 +347,11 @@ questionsRoutes.get("/questions/:id/answers", (c) => {
 });
 
 questionsRoutes.get("/questions/:id", (c) => {
-  if (!requireMember(c)) {
-    return c.json(unauthorizedMember(), 401);
+  {
+    const gate = gateVerifiedMember(c);
+    if (!gate.ok) {
+      return c.json(gate.body, gate.status);
+    }
   }
   const id = c.req.param("id");
   const nowMs = Date.now();

@@ -15,7 +15,8 @@
     "smoke:s9": "tsx src/scripts/s9-smoke.ts",
     "smoke:s10": "tsx src/scripts/s10-smoke.ts",
     "smoke:ac-v1": "tsx src/scripts/ac-v1-regression.ts",
-    "start:prod": "SERVE_WEB=1 NODE_ENV=production tsx src/index.ts"
+    "start:prod": "SERVE_WEB=1 NODE_ENV=production tsx src/index.ts",
+    "smoke:otp": "tsx src/scripts/otp-auth-smoke.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.7",

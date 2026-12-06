@@ -49,6 +49,24 @@ function main() {
   }
 
   db.exec(`
+    CREATE TABLE IF NOT EXISTS email_otps (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      consumed_at TEXT,
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      last_sent_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS email_otps_user ON email_otps (user_id);
+
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id TEXT PRIMARY KEY,
+      applied_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS auth_identities (
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id),
@@ -68,6 +86,17 @@ function main() {
       user_agent TEXT
     );
   `);
+
+  const backfill = db
+    .prepare("SELECT 1 AS ok FROM schema_migrations WHERE id = ?")
+    .get("otp_backfill_existing_members_verified") as { ok: number } | undefined;
+  if (!backfill) {
+    db.exec(`UPDATE users SET email_verified = 1 WHERE account_kind = 'member'`);
+    db.prepare(
+      "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)",
+    ).run("otp_backfill_existing_members_verified", new Date().toISOString());
+    added.push("otp_backfill_existing_members_verified");
+  }
 
   console.log(JSON.stringify({ ok: true, stage: "ensure", added }));
 }

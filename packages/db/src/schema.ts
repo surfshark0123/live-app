@@ -142,3 +142,19 @@ export const answerReports = sqliteTable("answer_reports", {
   verdict: text("verdict").notNull().default("false"),
   createdAt: text("created_at").notNull(),
 });
+
+/** Email OTP challenges (hashed codes only). */
+export const emailOtps = sqliteTable("email_otps", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  email: text("email").notNull(),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  createdAt: text("created_at").notNull(),
+  consumedAt: text("consumed_at"),
+  attemptCount: integer("attempt_count").notNull().default(0),
+  lastSentAt: text("last_sent_at").notNull(),
+});
+

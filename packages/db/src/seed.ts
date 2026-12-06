@@ -41,7 +41,7 @@ async function main() {
       email: null as string | null,
       passwordHash: null as string | null,
       avatarUrl: null as string | null,
-      emailVerified: false,
+      emailVerified: true,
       createdAt: now,
     };
     if (reset) {
