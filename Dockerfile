@@ -16,6 +16,8 @@ RUN pnpm install --frozen-lockfile=false
 
 ENV NEXT_PUBLIC_API_BASE_URL=
 ENV NODE_ENV=production
+ARG LIVE_VERSION=dev
+ENV LIVE_VERSION=$LIVE_VERSION
 RUN pnpm --filter @onsite/web build
 
 ENV PORT=8080

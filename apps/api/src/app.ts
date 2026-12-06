@@ -53,6 +53,7 @@ app.get("/health", (c) =>
     service: "live-api",
     product: "Live",
     stage: "S10",
+    version: process.env.LIVE_VERSION || "dev",
     ts: new Date().toISOString(),
   }),
 );
